@@ -1,0 +1,58 @@
+---
+layout: default
+---
+
+{% include lang.html %}
+
+{% comment %} 고정 글을 먼저, 나머지를 최신순으로 보여준다. Chirpy의 home 레이아웃을 바꾼 파일이다. {% endcomment %}
+{% assign pinned = site.posts | where: 'pin', 'true' %}
+{% assign normal = site.posts | where_exp: 'item', 'item.pin != true and item.hidden != true' %}
+{% assign ordered = pinned | concat: normal %}
+{% assign offset = paginator.page | minus: 1 | times: paginator.per_page %}
+{% assign home = site.data.home %}
+
+{% comment %} 글이 하나도 없으면 paginator가 비어 있으므로 '1쪽인가'가 아니라 '2쪽 이후인가'로 판단한다. {% endcomment %}
+{% unless paginator.page > 1 %}
+  <header class="home-intro">
+    <div class="home-intro-text">
+      <h1>{{ home.headline }}</h1>
+      <p>{{ home.description }}</p>
+    </div>
+    <ol class="home-steps">
+      {% for step in home.steps %}
+        <li>
+          <strong>{{ step.name }}</strong>
+          <span>{{ step.note }}</span>
+        </li>
+      {% endfor %}
+    </ol>
+  </header>
+{% endunless %}
+
+{% if ordered.size == 0 %}
+  <p class="post-flow-empty">{{ home.empty }}</p>
+{% else %}
+  <div class="post-flow">
+    {% for post in ordered limit: paginator.per_page offset: offset %}
+      <article class="post-node">
+        <a href="{{ post.url | relative_url }}">
+          {% if post.categories.size > 0 %}
+            <p class="post-node-category">{{ post.categories | join: ' / ' }}</p>
+          {% endif %}
+          <h2>{{ post.title }}</h2>
+          <p class="post-node-summary">{% include post-summary.html %}</p>
+          <p class="post-node-meta">
+            {% include datetime.html date=post.date lang=lang %}
+            {% if post.pin %}
+              <span>{{ site.data.locales[lang].post.pin_prompt }}</span>
+            {% endif %}
+          </p>
+        </a>
+      </article>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if paginator.total_pages > 1 %}
+  {% include post-paginator.html %}
+{% endif %}
